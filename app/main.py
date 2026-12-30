@@ -1,9 +1,9 @@
 from app.state import LoanApplicationState
-from app.langgraph_agent import build_loan_eligibility_graph
+from app.langgraph_agent import build_explained_graph
 
 
 if __name__ == "__main__":
-    graph = build_loan_eligibility_graph()
+    graph = build_explained_graph()
 
     application = LoanApplicationState(
         user_id="DEMO_USER",

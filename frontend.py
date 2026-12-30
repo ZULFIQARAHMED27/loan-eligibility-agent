@@ -1,6 +1,8 @@
 import streamlit as st
 import requests
 
+from app.config import ELIGIBILITY_CONFIG
+
 API_URL = "http://127.0.0.1:8000/check-eligibility"
 
 st.set_page_config(page_title="Loan Eligibility Checker", layout="centered")
@@ -47,7 +49,10 @@ with st.form("loan_form"):
 
     recent_default = st.checkbox(
     "Any recent loan default?",
-    help="Select YES if you missed EMIs or defaulted on a loan/credit card in the last 12–24 months."
+    help=(
+        "Select YES if you missed EMIs or defaulted on a loan/credit card in the last "
+        f"{ELIGIBILITY_CONFIG['default_lookback_months']} months."
+    )
 )
 
     generate_explanation = st.checkbox("Generate AI Explanation (may take a little longer)")
