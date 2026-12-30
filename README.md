@@ -93,7 +93,7 @@ This design is **intentional and realistic** for regulated domains.
 
 ## ⚙️ Eligibility Rules Implemented
 
-All eligibility rules are **explicit, configurable, and deterministic**.
+All eligibility rules are **explicit, configurable, and deterministic**. The rules in `app/rules.py` read their thresholds from `app/config.py`, so changing a value there changes the decision.
 
 ```python
 ELIGIBILITY_CONFIG = {
@@ -122,10 +122,18 @@ The applicant must meet a minimum annual income requirement. This ensures a base
 The applicant’s credit score must meet or exceed a predefined cutoff. This rule acts as a proxy for historical credit behavior and repayment discipline.
 
 - Debt-to-Income Ratio (DTI)
-The system evaluates the ratio of total monthly loan EMIs to monthly income. The application passes this check only if the ratio remains within the acceptable limit, ensuring the applicant is not over-leveraged.
+The system evaluates the ratio of total monthly loan EMIs to monthly income. The application passes this check only if the ratio remains within the acceptable limit, ensuring the applicant is not over-leveraged. An applicant with no monthly income fails this check.
 
 - Recent Loan Default
-The applicant must not have any recent loan or credit card defaults within the defined lookback period (e.g., the last 24 months). Any recent default results in rejection.
+The applicant must not have any recent loan or credit card defaults within the defined lookback period (e.g., the last 24 months). Any recent default results in rejection. The applicant declares this as a yes/no answer; the lookback period sets the wording of the question.
+
+✅Verdict and Score
+
+The application is approved only if every rule passes. The eligibility score (0 to 100) is informational: it shows how many of the weighted checks passed, but it never changes the verdict. For example, an applicant who fails only KYC scores 85 and is still rejected.
+
+✅Input Validation
+
+Impossible values, such as a negative EMI or a credit score outside 300 to 900, are refused with an HTTP 422 error before any rule runs.
 
 ✅Decision Trace (Explainability by Design)
 
@@ -160,11 +168,11 @@ The decision trace is the authoritative source of truth for the eligibility deci
 
 ✅How This Is Enforced
 
-- The LLM is constrained to structured output formats.
+- The code writes a list of facts from the decision trace. The LLM only chooses which facts to show and in what order.
 
-- It is only allowed to restate facts already present in system state.
+- The LLM is constrained to a JSON schema that lists those facts.
 
-- Outputs are validated, and invented or speculative language is rejected.
+- Its output is validated: any statement that is not one of the facts, or a missing verdict or failed check, causes the whole reply to be rejected.
 
 - A deterministic fallback explanation is used if the LLM fails or misbehaves.
 
@@ -222,6 +230,15 @@ To run the system locally, follow the steps below.
 - Optionally access the API documentation via the built-in Swagger UI.
 
 - Launch the Streamlit frontend to interact with the system through a user interface.
+
+✅Running the Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The tests replace the LLM with fake replies, so Ollama is not needed.
 
 ✅Key Challenges and How They Were Solved
 
